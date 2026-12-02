@@ -1,0 +1,36 @@
+name: 인스타 토큰 자동 갱신
+
+# 인스타 장기 토큰(60일)을 매주 연장해 IG_ACCESS_TOKEN Secret에 다시 저장한다.
+# 필요: GH_SECRETS_PAT (insta-auto 저장소에 'Secrets: Read and write' 권한만 준 fine-grained 토큰)
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '23 3 * * 1'   # 매주 월요일 12:23 KST
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 토큰 연장 후 Secret 갱신
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_SECRETS_PAT }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::GH_SECRETS_PAT Secret이 없어 이번엔 건너뜁니다."
+            exit 0
+          fi
+          RES=$(curl -s "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${IG_ACCESS_TOKEN}")
+          NEW=$(echo "$RES" | jq -r '.access_token // empty')
+          EXP=$(echo "$RES" | jq -r '.expires_in // 0')
+          if [ -z "$NEW" ]; then
+            echo "::error::토큰 갱신 실패: $(echo "$RES" | jq -c '.error // .')"
+            exit 1
+          fi
+          echo "::add-mask::$NEW"
+          gh secret set IG_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" --body "$NEW"
+          echo "✅ 갱신 완료 — 새 토큰 유효기간 약 $((EXP / 86400))일"
