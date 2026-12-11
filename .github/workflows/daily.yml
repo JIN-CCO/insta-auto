@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: 레포 체크아웃
         uses: actions/checkout@v4
+        with:
+          ref: main   # 예약 실행이 밀려 몰려도 항상 최신 main(최신 state.json)에서 시작
 
       - name: Node 설치
         uses: actions/setup-node@v4
