@@ -1,10 +1,10 @@
 {
-  "nextIndex": 239,
-  "stage": "reel",
+  "nextIndex": 240,
+  "stage": "carousel",
   "reelTries": 0,
   "lastReel": {
     "attempted": true,
     "ok": true,
-    "id": "18034520291876489"
+    "id": "17982459893935686"
   }
 }
